@@ -29,8 +29,6 @@ namespace WeapFuncs.ivsdk
             {
                 int pedHandle = ped.Value;
                 if (!DOES_CHAR_EXIST(pedHandle)) continue;
-                if (IS_CHAR_INJURED(pedHandle)) continue;
-                if (IS_CHAR_DEAD(pedHandle)) continue;
                 if (!IS_CHAR_SHOOTING(pedHandle)) continue;
 
                 GET_CURRENT_CHAR_WEAPON(pedHandle, out int currWeap);

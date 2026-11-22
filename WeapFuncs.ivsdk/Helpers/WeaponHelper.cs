@@ -43,7 +43,7 @@ namespace WeapFuncs.ivsdk.Helpers
             else
                 return false;
         }
-        public static bool IsAimKeyPressedOnController()
+        private static bool IsAimKeyPressedOnController()
         {
             uint standard = 0;
             var settings = IVMenuManager.GetSetting(IVSDKDotNet.Enums.eSettings.SETTING_CONFIGURATION);

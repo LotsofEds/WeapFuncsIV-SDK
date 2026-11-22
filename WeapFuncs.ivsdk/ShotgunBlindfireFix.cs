@@ -70,17 +70,14 @@ namespace WeapFuncs.ivsdk
             {
                 int pedHandle = ped.Value;
                 if (!DOES_CHAR_EXIST(pedHandle)) continue;
-                if (IS_CHAR_DEAD(pedHandle)) continue;
                 if (!IS_PED_IN_COVER(pedHandle)) continue;
+
+                GET_CURRENT_CHAR_WEAPON(pedHandle, out int currentWeapon);
 
                 foreach (eWeaponType weaponType in NotPump)
                 {
-                    GET_CURRENT_CHAR_WEAPON(pedHandle, out int currentWeapon);
-
                     if (currentWeapon == (int)weaponType)
-                    {
                         FixShotgunBF(pedHandle);
-                    }
                 }
             }
         }

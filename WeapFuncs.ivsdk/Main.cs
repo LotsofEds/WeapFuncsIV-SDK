@@ -42,6 +42,7 @@ namespace WeapFuncs.ivsdk
         public static bool pickupGlowEnable;
         public static bool combatRollEnable;
         public static bool hideHUDBlindFireEnable;
+        public static bool throwKnifeEnable;
 
         // Other variables n shit
         public static bool resetShit;
@@ -159,6 +160,8 @@ namespace WeapFuncs.ivsdk
                 AimCamShake.Init(Settings);
             if (heliMinigunEnable)
                 LessSuckyMiniguns.Init(Settings);
+            if (throwKnifeEnable)
+               ThrowKnife.Init(Settings);
         }
         public static bool InitialChecks()
         {
@@ -209,6 +212,7 @@ namespace WeapFuncs.ivsdk
 
             PedHelper.GrabAllPeds();
             ObjectHelper.GrabAllObjs();
+            //ObjectHelper.GrabAllCams();
 
             if (globalRateOfFire)
                 RateOfFire.Tick();
@@ -258,6 +262,8 @@ namespace WeapFuncs.ivsdk
             //Silence.Tick();
             //ObjectTest.Tick();
             //ShoulderSwap.Tick();
+            if (throwKnifeEnable)
+                ThrowKnife.Tick();
         }
         private void Main_ProcessCamera(object sender, EventArgs e)
         {
@@ -374,6 +380,7 @@ namespace WeapFuncs.ivsdk
             pickupGlowEnable = settings.GetBoolean("PICKUPS", "CustomPickupGlow", false);
             combatRollEnable = settings.GetBoolean("OTHER", "FireWhileRolling", false);
             hideHUDBlindFireEnable = settings.GetBoolean("OTHER", "HideHUDWhileBlindFiring", false);
+            throwKnifeEnable = settings.GetBoolean("THROWING KNIVES", "Enable", false);
         }
     }
 }

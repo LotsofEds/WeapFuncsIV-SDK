@@ -66,6 +66,7 @@ namespace WeapFuncs.ivsdk
             foreach (var ped in PedHelper.PedHandles)
             {
                 int pedHandle = ped.Value;
+
                 if (HAS_CHAR_BEEN_DAMAGED_BY_WEAPON(pedHandle, weapID))
                 {
                     if (!IS_PED_RAGDOLL(pedHandle))

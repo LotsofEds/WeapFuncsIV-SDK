@@ -82,6 +82,7 @@
     <Compile Include="SwitchWeapNoReload.cs" />
     <Compile Include="TapFireSpreadFix.cs" />
     <Compile Include="Helpers\VehHelper.cs" />
+    <Compile Include="ThrowKnife.cs" />
     <Compile Include="WeaponZoom.cs" />
   </ItemGroup>
   <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />

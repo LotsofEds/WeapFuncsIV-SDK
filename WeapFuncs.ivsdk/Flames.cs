@@ -48,7 +48,6 @@ namespace WeapFuncs.ivsdk
                 int pedHandle = ped.Value;
                 if (!DOES_CHAR_EXIST(pedHandle)) continue;
                 if (IS_CHAR_INJURED(pedHandle)) continue;
-                if (IS_CHAR_DEAD(pedHandle)) continue;
 
                 if (flameList.Find(x => x.Ped == pedHandle) != null) continue;
 

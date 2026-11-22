@@ -75,7 +75,6 @@ namespace WeapFuncs.ivsdk
                 GET_CHAR_ANIM_CURRENT_TIME(Main.PlayerHandle, "gun@handgun", "fire", out float animTime);
                 if (IS_CHAR_SHOOTING(Main.PlayerHandle) || (animTime < 0.99 && animTime > 0.8))
                 {
-                    IVGame.ShowSubtitleMessage(animTime.ToString());
                     foreach (var ped in PedHelper.PedHandles)
                     {
                         int pedHandle = ped.Value;

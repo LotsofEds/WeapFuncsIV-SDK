@@ -43,14 +43,27 @@ namespace WeapFuncs.ivsdk
             if (swapSide)
             {
                 //IVGame.ShowSubtitleMessage("swapped", 100);
-                //GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(Main.PlayerHandle, new Vector3(-0.45f, -0.7f, 0.6f), out Vector3 offset);
+                GET_OFFSET_FROM_CHAR_IN_WORLD_COORDS(Main.PlayerHandle, new Vector3(-0.45f, -0.7f, 0.6f), out Vector3 offset);
 
-                if (!DOES_OBJECT_EXIST(blockObj))
+                /*if (!DOES_OBJECT_EXIST(blockObj))
                 {
                     CREATE_OBJECT(GET_HASH_KEY("cj_bowling_pin"), Vector3.Zero, out blockObj, true);
                     ATTACH_OBJECT_TO_PED(blockObj, Main.PlayerHandle, (int)eBone.BONE_ROOT, new Vector3(0.45f, -0.1f, 0.4f), Vector3.Zero, 1);
                     SET_OBJECT_DYNAMIC(blockObj, false);
                     SET_OBJECT_COLLISION(blockObj, true);
+                }*/
+
+                foreach (var cam in ObjectHelper.CamHandles)
+                {
+                    int camHandle = cam.Value;
+
+                    //IVCam aimCam = IVCam.FromUIntPtr(cam.Key).GetCamOfType((int)eCamType.CAM_AIM_WEAPON, 1);
+                    IVCam aimCam2 = null;
+
+                    aimCam2.GetCamOfType((int)eCamType.CAM_AIM_WEAPON, 1);
+
+                    aimCam2.Matrix.SetPosition(offset);
+                    IVGame.ShowSubtitleMessage(aimCam2.GetUIntPtr().ToString());
                 }
 
                 //NativeCamera.GetGameCam().Position = offset;

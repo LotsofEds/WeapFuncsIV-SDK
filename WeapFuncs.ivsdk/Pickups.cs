@@ -231,9 +231,9 @@ namespace WeapFuncs.ivsdk
         private static void ProcessPickupGlow()
         {
             int weapPickupID = 0;
-            if (Main.gTimer >= tickInterval + 250)
+            if (Main.gTimer >= tickInterval + 500)
             {
-                for (int i = 0; i < IVPickups.Pickups.Count(); i++)
+                for (int i = 0; i < 500; i++)
                 {
                     if (Math.Abs((IVPickups.Pickups[i].Position - Main.PlayerPos).Length()) > 50)
                         continue;
@@ -351,8 +351,6 @@ namespace WeapFuncs.ivsdk
 
                 DISPLAY_TEXT_WITH_2_NUMBERS(0.934f, 0.24f, "NUM_OUTOF_NUM", currLoadout, maxLoadout);
             }
-            else if (IS_FONT_LOADED(4))
-                UNLOAD_TEXT_FONT();
         }
         private static void ProcessDropWeapons()
         {
@@ -531,9 +529,9 @@ namespace WeapFuncs.ivsdk
             foreach (var ped in PedHelper.PedHandles)
             {
                 int pedHandle = ped.Value;
-                if (pedHandle == Main.PlayerHandle)
+                if (!DOES_CHAR_EXIST(pedHandle) || IS_CHAR_INJURED(pedHandle) || pedList.Contains(pedHandle))
                     continue;
-                if (!DOES_CHAR_EXIST(pedHandle) || IS_CHAR_INJURED(pedHandle) || IS_CHAR_DEAD(pedHandle) || pedList.Contains(pedHandle))
+                if (pedHandle == Main.PlayerHandle)
                     continue;
 
                 GET_CURRENT_CHAR_WEAPON(pedHandle, out int pWeap);

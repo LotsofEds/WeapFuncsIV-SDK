@@ -12,6 +12,7 @@ namespace WeapFuncs.ivsdk
     internal class ObjectHelper
     {
         public static Dictionary<UIntPtr, int> ObjHandles { get; private set; } = new Dictionary<UIntPtr, int>();
+        public static Dictionary<UIntPtr, int> CamHandles { get; private set; } = new Dictionary<UIntPtr, int>();
 
         public static void GrabAllObjs()
         {
@@ -28,6 +29,23 @@ namespace WeapFuncs.ivsdk
                     ObjHandles[ptr] = objHandle;
                 }
             }
+        }
+        public static void GrabAllCams()
+        {
+            CamHandles.Clear();
+
+            IVPool camPool = IVPools.GetCameraPool();
+            for (int i = 0; i < camPool.Count; i++)
+            {
+                UIntPtr ptr = camPool.Get(i);
+
+                if (ptr != UIntPtr.Zero)
+                {
+                    int camHandle = (int)camPool.GetIndex(ptr);
+                    CamHandles[ptr] = camHandle;
+                }
+            }
+            
         }
     }
 }

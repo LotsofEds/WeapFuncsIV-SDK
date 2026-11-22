@@ -36,7 +36,7 @@ namespace WeapFuncs.ivsdk
 
                 if (!DOES_CHAR_EXIST(pedHandle))
                     continue;
-                if (IS_CHAR_DEAD(pedHandle) || IS_CHAR_INJURED(pedHandle))
+                if (IS_CHAR_INJURED(pedHandle))
                     continue;
 
                 /*if (IS_PED_IN_COMBAT(pedHandle))
