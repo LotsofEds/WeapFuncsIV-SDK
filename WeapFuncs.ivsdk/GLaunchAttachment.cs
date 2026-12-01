@@ -25,6 +25,7 @@ namespace WeapFuncs.ivsdk
         private static string glModel;
         private static Vector3 glModelOff;
         private static Vector3 glModelRot;
+        private static float glRelOffTime;
         private static Vector3 glModelReloadOff;
         private static Vector3 glModelReloadRot;
         private static string projModel;
@@ -32,7 +33,7 @@ namespace WeapFuncs.ivsdk
         private static Vector3 grndOffset;
         private static Vector3 grndRot;
         private static GameKey GrndFireCtrl;
-        private static int grndForce;
+        private static float grndForce;
         private static int fuseTime;
         private static int expType;
         private static int gAmmo;
@@ -40,6 +41,8 @@ namespace WeapFuncs.ivsdk
         private static string muzFxName;
         private static Vector3 muzFxOff;
         private static string trailFxName;
+
+        private static Vector3 fucker;
 
         // Lists,Arrays
         private static bool[] attachmentUnlocks;
@@ -74,9 +77,8 @@ namespace WeapFuncs.ivsdk
             attachmentUnlocks = new bool[Main.numOfWeapIDs];
             grenadeAmmo = new int[Main.numOfWeapIDs];
 
-            GrndFireCtrl = (GameKey)settings.GetInteger("ATTACHMENTS", "FireGrenadeControl", 7);
+            GrndFireCtrl = (GameKey)settings.GetInteger("WEAPON UPGRADES", "FireGrenadeControl", 7);
         }
-        //List<eWeaponType> GLaunchWeaps = new List<eWeaponType>();
         public static void UnInit()
         {
             DELETE_OBJECT(ref glAttachProp);
@@ -85,50 +87,58 @@ namespace WeapFuncs.ivsdk
         {
             for (int i = 0; i < Main.numOfWeapIDs; i++)
             {
-                if (Main.wfAttachConfig.DoesSectionExists(i.ToString()))
+                if (Main.savefileConfig.DoesSectionExists(i.ToString()))
                 {
-                    Main.wfAttachConfig.SetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasGrenadeLauncherAttachment", Main.attachmentConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasGrenadeLauncherAttachment", false));
-                    Main.wfAttachConfig.SetInteger(IVGenericGameStorage.ValidSaveName, i.ToString() + "GrenadeLauncherAmmo", Main.attachmentConfig.GetInteger(IVGenericGameStorage.ValidSaveName, i.ToString() + "GrenadeLauncherAmmo", 0));
+                    Main.savefileConfig.SetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasGrenadeLauncherUpgrade", Main.attachmentConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasGrenadeLauncherUpgrade", false));
+                    Main.savefileConfig.SetInteger(IVGenericGameStorage.ValidSaveName, i.ToString() + "GrenadeLauncherAmmo", Main.attachmentConfig.GetInteger(IVGenericGameStorage.ValidSaveName, i.ToString() + "GrenadeLauncherAmmo", 0));
                 }
             }
-            Main.wfAttachConfig.Save();
-            Main.wfAttachConfig.Load();
+            Main.savefileConfig.Save();
+            Main.savefileConfig.Load();
         }
         private static void SaveAmmo(int weapon)
         {
-            Main.wfAttachConfig.SetInteger(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "GrenadeLauncherAmmo", gAmmo);
-            Main.wfAttachConfig.Save();
+            Main.savefileConfig.SetInteger(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "GrenadeLauncherAmmo", gAmmo);
+            Main.savefileConfig.Save();
         }
         private static void LoadWeaponConfig(int weapon)
         {
             if (Main.wfAttachConfig.DoesSectionExists(weapon.ToString()))
             {
-                //IVGame.ShowSubtitleMessage(Main.attachmentConfig.ToString());
-                //IVGame.ShowSubtitleMessage(Main.attachmentConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "HasGLAttachment", false).ToString());
-                hasAttachment = Main.wfAttachConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "HasGrenadeLauncherAttachment", false);
-                glModel = Main.wfAttachConfig.GetValue(weapon.ToString(), "GrenadeLauncherModel", "");
-                projModel = Main.wfAttachConfig.GetValue(weapon.ToString(), "GrenadeModel", "");
-                reloadAnim = Main.wfAttachConfig.GetValue(weapon.ToString(), "GrenadeLauncherReloadAnim", "");
-                glModelOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherOffset", Vector3.Zero);
-                glModelRot = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherRot", Vector3.Zero);
-                glModelReloadOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherReloadOffset", Vector3.Zero);
-                glModelReloadRot = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherReloadRot", Vector3.Zero);
-                grndOffset = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeOffset", Vector3.Zero);
-                grndRot = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeRot", Vector3.Zero);
-                gAmmo = Main.wfAttachConfig.GetInteger(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "GrenadeLauncherAmmo", 0);
-                fireSound = Main.wfAttachConfig.GetValue(weapon.ToString(), "FireSound", "");
-                muzFxName = Main.wfAttachConfig.GetValue(weapon.ToString(), "MuzzleFx", "");
-                muzFxOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "MuzzleFxOffset", Vector3.Zero);
-                trailFxName = Main.wfAttachConfig.GetValue(weapon.ToString(), "TrailFx", "");
+                int weapIndex = Main.weaponData.FindIndex(w => w.ID == weapon);
+                if (weapIndex < 0)
+                    return;
 
-                Main.wfAttachConfig.Load();
+                hasAttachment = Main.savefileConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "HasGrenadeLauncherUpgrade", false);
+                gAmmo = Main.savefileConfig.GetInteger(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "GrenadeLauncherAmmo", 0);
+
+                glModel = Main.weaponData[weapIndex].GLModel;
+                projModel = Main.weaponData[weapIndex].GLProjModel;
+                reloadAnim = Main.weaponData[weapIndex].GLReload;
+                glModelOff = Main.weaponData[weapIndex].GLModelOff;
+                glModelRot = Main.weaponData[weapIndex].GLModelRot;
+                glRelOffTime = Main.weaponData[weapIndex].GLReloadTime;
+                glModelReloadOff = Main.weaponData[weapIndex].GLModelRelOff;
+                glModelReloadRot = Main.weaponData[weapIndex].GLModelRelRot;
+                grndOffset = Main.weaponData[weapIndex].GLGrenadeOff;
+                grndRot = Main.weaponData[weapIndex].GLGrenadeRot;
+                fireSound = Main.weaponData[weapIndex].GLFireSound;
+                muzFxName = Main.weaponData[weapIndex].GLMuzFx;
+                muzFxOff = Main.weaponData[weapIndex].GLMuzOff;
+                trailFxName = Main.weaponData[weapIndex].GLTrailFx;
+
+                Main.savefileConfig.Load();
             }
         }
         private static void LoadGrenadeConfig(int weapon)
         {
-            fuseTime = Main.wfAttachConfig.GetInteger(weapon.ToString(), "GrenadeFuseTime", 4000);
-            expType = Main.wfAttachConfig.GetInteger(weapon.ToString(), "ExplosionType", 0);
-            grndForce = Main.wfAttachConfig.GetInteger(weapon.ToString(), "ProjectileForce", 40);
+            int weapIndex = Main.weaponData.FindIndex(w => w.ID == weapon);
+            if (weapIndex < 0)
+                return;
+
+            fuseTime = Main.weaponData[weapIndex].GLFuseTime;
+            expType = Main.weaponData[weapIndex].GLExplosionType;
+            grndForce = Main.weaponData[weapIndex].GLProjForce;
         }
         public static void OnButtonPress()
         {
@@ -145,7 +155,7 @@ namespace WeapFuncs.ivsdk
                     GET_CURRENT_CHAR_WEAPON(Main.PlayerHandle, out currWeap);
                     _TASK_PLAY_ANIM_SECONDARY_UPPER_BODY(Main.PlayerHandle, "fire", reloadAnim, 8.0f, 0, 0, 0, 0, 0);
                     PLAY_SOUND_FROM_PED(soundID, fireSound, Main.PlayerHandle);
-                    muzFxID = START_PTFX_ON_PED_BONE(muzFxName, Main.PlayerHandle, muzFxOff.X, muzFxOff.Y, muzFxOff.Z, 0.0f, 0.0f, 0.0f, (int)eBone.BONE_RIGHT_HAND, 1.0f);
+                    TRIGGER_PTFX_ON_PED_BONE(muzFxName, Main.PlayerHandle, muzFxOff.X, muzFxOff.Y, muzFxOff.Z, 0.0f, 0.0f, 0.0f, (int)eBone.BONE_RIGHT_HAND, 1);
                     trailFxID = START_PTFX_ON_OBJ(trailFxName, grenObj, 0, 0, 0, 0, 0, 0, 1.0f);
                     gAmmo--;
                     SaveAmmo(currWeap);
@@ -160,31 +170,6 @@ namespace WeapFuncs.ivsdk
             }
             if (!(NativeControls.IsGameKeyPressed(0, GrndFireCtrl)) && hasPressedButton)
                 hasPressedButton = false;
-        }
-        private static void CheckWitness(Vector3 pos, float distance, uint wantedLvl)
-        {
-            foreach (var ped in PedHelper.PedHandles)
-            {
-                int pedHandle = ped.Value;
-
-                if (!DOES_CHAR_EXIST(pedHandle))
-                    continue;
-                if (IS_CHAR_DEAD(pedHandle))
-                    continue;
-
-                GET_PED_TYPE(pedHandle, out uint pedType);
-
-                if (pedType != (uint)ePedType.PED_TYPE_COP)
-                    continue;
-
-                GET_CHAR_COORDINATES(pedHandle, out Vector3 pedPos);
-                GET_DISTANCE_BETWEEN_COORDS_3D(pos.X, pos.Y, pos.Z, pedPos.X, pedPos.Y, pedPos.Z, out float dist);
-                if (dist > distance)
-                    continue;
-
-                ALTER_WANTED_LEVEL_NO_DROP((int)Main.PlayerIndex, wantedLvl);
-                APPLY_WANTED_LEVEL_CHANGE_NOW((int)Main.PlayerIndex);
-            }
         }
         public static void Tick()
         {
@@ -204,11 +189,9 @@ namespace WeapFuncs.ivsdk
                 foreach (var obj in ObjectHelper.ObjHandles)
                 {
                     int objHandle = obj.Value;
-
-                    GET_OBJECT_COORDINATES(objHandle, out float objX, out float objY, out float objZ);
-
-                    GET_DISTANCE_BETWEEN_COORDS_3D(Main.PlayerPos.X, Main.PlayerPos.Y, Main.PlayerPos.Z, objX, objY, objZ, out float Dist);
-                    if (Dist > 1.0f)
+                    if (!IS_OBJECT_ATTACHED(objHandle))
+                        continue;
+                    if (!LOCATE_OBJECT_3D(objHandle, Main.PlayerPos.X, Main.PlayerPos.Y, Main.PlayerPos.Z, 2.0f, 2.0f, 2.0f, false))
                         continue;
 
                     GET_OBJECT_MODEL(objHandle, out pModel);
@@ -221,35 +204,48 @@ namespace WeapFuncs.ivsdk
                 }
                 if (weapInHand)
                 {
+                    //Debugging
+                    /*float ass = 2f;
+                    if (IS_CONTROL_PRESSED(0, (int)GameKey.Sprint))
+                        ass *= -1;
+
+                        if (IS_CONTROL_JUST_PRESSED(0, (int)GameKey.RadarZoom))
+                    {
+                        fucker.X += ass;
+                    }
+                    if (IS_CONTROL_JUST_PRESSED(0, (int)GameKey.SoundHorn))
+                    {
+                        fucker.Y += ass;
+                    }
+                    if (IS_CONTROL_JUST_PRESSED(0, (int)GameKey.Action))
+                    {
+                        fucker.Z += ass;
+                    }*/
+
                     if (!DOES_OBJECT_EXIST(glAttachProp))
                     {
                         GET_PED_BONE_POSITION(Main.PlayerHandle, 1232, glModelOff, out attachPos);
                         CREATE_OBJECT(GET_HASH_KEY(glModel), attachPos, out glAttachProp, true);
-                        //SET_OBJECT_CCD(glAttachProp, false);
-                        //SET_OBJECT_PHYSICS_PARAMS(glAttachProp, -1, -1, -1, -1, -1, -1, -1, -1, 0, 0);
-                        //ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, 1232, glModelOff.X, glModelOff.Y, glModelOff.Z, glModelRot.X, glModelRot.Y, glModelRot.Z, 0);
                     }
                     else if (IS_CHAR_PLAYING_ANIM(Main.PlayerHandle, Main.wAnim, "reload") || IS_CHAR_PLAYING_ANIM(Main.PlayerHandle, Main.wAnim, "reload_crouch") || IS_CHAR_PLAYING_ANIM(Main.PlayerHandle, Main.wAnim, "p_load"))
-                        ATTACH_OBJECT_TO_OBJECT(glAttachProp, wObj, 0, glModelReloadOff.X, glModelReloadOff.Y, glModelReloadOff.Z, glModelReloadRot.X, glModelReloadRot.Y, glModelReloadRot.Z);
+                    {
+                        GET_CHAR_ANIM_CURRENT_TIME(Main.PlayerHandle, Main.wAnim, "p_load", out float animTime);
+                        if (animTime > glRelOffTime && animTime < 0.98)
+                        {
+                            ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, (uint)eBone.BONE_LEFT_HAND, glModelReloadOff.X, glModelReloadOff.Y, glModelReloadOff.Z, Helper.DegreeToRadian(glModelReloadRot.X), Helper.DegreeToRadian(glModelReloadRot.Y), Helper.DegreeToRadian(glModelReloadRot.Z), 0);
+                        }
+                        else if (animTime > 0.98 && animTime < 1)
+                            ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, (uint)eBone.BONE_RIGHT_HAND, glModelOff.X, glModelOff.Y, glModelOff.Z, Helper.DegreeToRadian(glModelRot.X), Helper.DegreeToRadian(glModelRot.Y), Helper.DegreeToRadian(glModelRot.Z), 0);
+                    }
                     else
-                        ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, 1232, glModelOff.X, glModelOff.Y, glModelOff.Z, glModelRot.X, glModelRot.Y, glModelRot.Z, 0);
-                    //ATTACH_OBJECT_TO_OBJECT(glAttachProp, wObj, 0, glModelOff.X, glModelOff.Y, glModelOff.Z, glModelRot.X, glModelRot.Y, glModelRot.Z);
+                        ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, (uint)eBone.BONE_RIGHT_HAND, glModelOff.X, glModelOff.Y, glModelOff.Z, Helper.DegreeToRadian(glModelRot.X), Helper.DegreeToRadian(glModelRot.Y), Helper.DegreeToRadian(glModelRot.Z), 0);
+                    
+                    //ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, (uint)eBone.BONE_LEFT_HAND, glModelReloadOff.X, glModelReloadOff.Y, glModelReloadOff.Z, Helper.DegreeToRadian(glModelReloadRot.X), Helper.DegreeToRadian(glModelReloadRot.Y), Helper.DegreeToRadian(glModelReloadRot.Z), 0);
                 }
                 wIndex = Main.currWeap;
                 OnButtonPress();
             }
 
-            /*if (!DOES_OBJECT_EXIST(glAttachProp))
-                {
-                    SET_CHAR_CURRENT_WEAPON_VISIBLE(Main.PlayerHandle, true);
-                    //SET_CURRENT_CHAR_WEAPON(Main.PlayerHandle, wIndex, true);
-                    GET_PED_BONE_POSITION(Main.PlayerHandle, 1232, glModelOff, out attachPos);
-                    CREATE_OBJECT(GET_HASH_KEY(glModel), attachPos, out glAttachProp, true);
-                    ATTACH_OBJECT_TO_PED(glAttachProp, Main.PlayerHandle, 1232, glModelOff.X, glModelOff.Y, glModelOff.Z, glModelRot.X, glModelRot.Y, glModelRot.Z, 0);
-                }
-                wIndex = Main.currWeap;
-                OnButtonPress();
-            }*/
             else if (wIndex != Main.currWeap)
             {
                 hasAttachment = false;
@@ -273,32 +269,9 @@ namespace WeapFuncs.ivsdk
                 DELETE_OBJECT(ref glAttachProp);
                 weapInHand = false;
             }
-            if (IS_HUD_PREFERENCE_SWITCHED_ON() && Main.gTimer > 0 && Main.gTimer <= (fTimer + 5000))
-            {
-                if (Main.gTimer > (fTimer + 4000))
-                    alpha -= ((uint)(Main.frameTime * 250f));
-                else
-                    alpha = 255;
 
-                if (!IS_FONT_LOADED(4))
-                    LOAD_TEXT_FONT(4);
-
-                SET_TEXT_SCALE(0.225f, 0.45f);
-                if (IS_FONT_LOADED(4))
-                    SET_TEXT_FONT(4);
-
-                SET_TEXT_PROPORTIONAL(true);
-                SET_TEXT_DRAW_BEFORE_FADE(true);
-                SET_TEXT_EDGE(true, 10, 10, 10, 5);
-                SET_TEXT_CENTRE(true);
-
-                SET_TEXT_COLOUR(255, 255, 255, alpha);
-
-                DISPLAY_TEXT_WITH_NUMBER(0.944f, 0.18f, "NUMBER", gAmmo);
-            }
-            else if (IS_FONT_LOADED(4))
-                UNLOAD_TEXT_FONT();
-
+            ProcessUI();
+            
             if (isReloading && (IS_CHAR_PLAYING_ANIM(Main.PlayerHandle, reloadAnim, "fire") || IS_CHAR_PLAYING_ANIM(Main.PlayerHandle, reloadAnim, "reload")))
             {
                 GET_CHAR_ANIM_CURRENT_TIME(Main.PlayerHandle, reloadAnim, "fire", out float fireTime);
@@ -319,6 +292,41 @@ namespace WeapFuncs.ivsdk
                 isReloading = false;
             }
 
+            ProcessGrenade();
+            ProcessSaving();
+        }
+        private static void ProcessUI()
+        {
+            if (!hasAttachment)
+                return;
+
+            if (IS_HUD_PREFERENCE_SWITCHED_ON() && Main.gTimer > 0 && (Main.gTimer <= (fTimer + 5000) || NativeControls.IsGameKeyPressed(0, GameKey.RadarZoom)))
+            {
+                if (Main.gTimer > (fTimer + 4000) && !NativeControls.IsGameKeyPressed(0, GameKey.RadarZoom))
+                    alpha -= ((uint)(Main.frameTime * 250f));
+                else
+                    alpha = 255;
+
+                DRAW_RECT(0.915f, 0.356f, 0.07f, 0.04f, 0, 0, 0, (int)(((float)alpha / 255) * 128));
+
+                SET_TEXT_SCALE(0.25f, 0.25f);
+                SET_TEXT_PROPORTIONAL(true);
+                SET_TEXT_DROPSHADOW(false, 0, 0, 0, 0);
+                SET_TEXT_CENTRE(true);
+                SET_TEXT_COLOUR(255, 255, 255, alpha);
+                SET_TEXT_FONT(6);
+
+                DISPLAY_TEXT(0.915f, 0.35f, "BLIP_14");
+
+                USE_PREVIOUS_FONT_SETTINGS();
+                SET_TEXT_EDGE(true, 10, 10, 10, 5);
+                SET_TEXT_SCALE(0.225f, 0.45f);
+                SET_TEXT_FONT(4);
+                DISPLAY_TEXT_WITH_NUMBER(0.915f, 0.38f, "NUMBER", gAmmo);
+            }
+        }
+        private static void ProcessGrenade()
+        {
             if (DOES_OBJECT_EXIST(grenObj))
             {
                 if (!cantFire)
@@ -357,22 +365,50 @@ namespace WeapFuncs.ivsdk
                     DELETE_OBJECT(ref grenObj);
                 }
             }
+        }
+        private static void CheckWitness(Vector3 pos, float distance, uint wantedLvl)
+        {
+            foreach (var ped in PedHelper.PedHandles)
+            {
+                int pedHandle = ped.Value;
+
+                if (!DOES_CHAR_EXIST(pedHandle))
+                    continue;
+                if (IS_CHAR_DEAD(pedHandle))
+                    continue;
+
+                GET_PED_TYPE(pedHandle, out uint pedType);
+
+                if (pedType != (uint)ePedType.PED_TYPE_COP)
+                    continue;
+
+                GET_CHAR_COORDINATES(pedHandle, out Vector3 pedPos);
+                GET_DISTANCE_BETWEEN_COORDS_3D(pos.X, pos.Y, pos.Z, pedPos.X, pedPos.Y, pedPos.Z, out float dist);
+                if (dist > distance)
+                    continue;
+
+                ALTER_WANTED_LEVEL_NO_DROP((int)Main.PlayerIndex, wantedLvl);
+                APPLY_WANTED_LEVEL_CHANGE_NOW((int)Main.PlayerIndex);
+            }
+        }
+        private static void ProcessSaving()
+        {
             if (DID_SAVE_COMPLETE_SUCCESSFULLY() && GET_IS_DISPLAYINGSAVEMESSAGE())
             {
                 for (int i = 0; i < Main.numOfWeapIDs; i++)
                 {
-                    if (Main.wfAttachConfig.DoesSectionExists(i.ToString()))
+                    if (Main.savefileConfig.DoesSectionExists(i.ToString()))
                     {
-                        GenHelp.WriteBooleanToINI(Main.wfAttachConfig, i.ToString() + "HasGrenadeLauncherAttachment", attachmentUnlocks[i]);
-                        GenHelp.WriteIntToINI(Main.wfAttachConfig, i.ToString() + "GrenadeLauncherAmmo", grenadeAmmo[i]);
+                        GenHelp.WriteBooleanToINI(Main.savefileConfig, i.ToString() + "HasGrenadeLauncherUpgrade", attachmentUnlocks[i]);
+                        GenHelp.WriteIntToINI(Main.savefileConfig, i.ToString() + "GrenadeLauncherAmmo", grenadeAmmo[i]);
                     }
                     if (Main.attachmentConfig.DoesSectionExists(i.ToString()))
                     {
-                        GenHelp.WriteBooleanToINI(Main.attachmentConfig, i.ToString() + "HasGrenadeLauncherAttachment", attachmentUnlocks[i]);
+                        GenHelp.WriteBooleanToINI(Main.attachmentConfig, i.ToString() + "HasGrenadeLauncherUpgrade", attachmentUnlocks[i]);
                         GenHelp.WriteIntToINI(Main.attachmentConfig, i.ToString() + "GrenadeLauncherAmmo", grenadeAmmo[i]);
                     }
                 }
-                Main.wfAttachConfig.Save();
+                Main.savefileConfig.Save();
                 Main.attachmentConfig.Save();
             }
         }

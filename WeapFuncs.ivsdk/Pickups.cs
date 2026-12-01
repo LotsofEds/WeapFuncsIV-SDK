@@ -311,9 +311,12 @@ namespace WeapFuncs.ivsdk
                 {
                     if (i == 57 || i == 56)
                         continue;
+
+                    currWeaponSpace = 0;
+
                     int wIndex = Main.weaponData.FindIndex(w => w.ID == i);
                     if (wIndex >= 0)
-                    currWeaponSpace = Main.weaponData[wIndex].Weight;
+                        currWeaponSpace = Main.weaponData[wIndex].Weight;
 
                     currLoadout += currWeaponSpace;
 
@@ -334,28 +337,29 @@ namespace WeapFuncs.ivsdk
                     alpha -= ((uint)(Main.frameTime * 250f));
                 else
                     alpha = 255;
+                
+                DRAW_RECT(0.915f, 0.266f, 0.07f, 0.04f, 0, 0, 0, (int)(((float)alpha /255) * 128));
 
-                if (!IS_FONT_LOADED(4))
-                    LOAD_TEXT_FONT(4);
-
-                SET_TEXT_SCALE(0.225f, 0.45f);
-                if (IS_FONT_LOADED(4))
-                    SET_TEXT_FONT(4);
-
+                SET_TEXT_SCALE(0.25f, 0.25f);
                 SET_TEXT_PROPORTIONAL(true);
-                SET_TEXT_DRAW_BEFORE_FADE(true);
-                SET_TEXT_EDGE(true, 10, 10, 10, 5);
+                SET_TEXT_DROPSHADOW(false, 0, 0, 0, 0);
                 SET_TEXT_CENTRE(true);
-
                 SET_TEXT_COLOUR(255, 255, 255, alpha);
+                SET_TEXT_FONT(6);
 
-                DISPLAY_TEXT_WITH_2_NUMBERS(0.934f, 0.24f, "NUM_OUTOF_NUM", currLoadout, maxLoadout);
+                DISPLAY_TEXT(0.915f, 0.26f, "CS_WEAPONS");
+
+                USE_PREVIOUS_FONT_SETTINGS();
+                SET_TEXT_EDGE(true, 10, 10, 10, 5);
+                SET_TEXT_SCALE(0.225f, 0.45f);
+                SET_TEXT_FONT(4);
+                DISPLAY_TEXT_WITH_2_NUMBERS(0.915f, 0.29f, "NUM_OUTOF_NUM", currLoadout, maxLoadout);
             }
         }
         private static void ProcessDropWeapons()
         {
             if (Main.currWeap > 0 && WeaponHelper.IsPressingAimButton() && (WeaponHelper.IsAimingAnimPlaying() || IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).WeaponSlot == 1
-                || IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).WeaponSlot == 8) && (IS_CONTROL_PRESSED(0, dropKey) || (dropHold == 0 && IS_CONTROL_JUST_PRESSED(0, dropKey))))
+                || IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).WeaponSlot == 8) && ((IS_CONTROL_PRESSED(0, dropKey) && dropHold > 0) || (dropHold == 0 && IS_CONTROL_JUST_PRESSED(0, dropKey))))
             {
                 if (Main.gTimer >= dTimer + dropHold || dropHold == 0)
                 {
@@ -439,7 +443,7 @@ namespace WeapFuncs.ivsdk
                                 pickupList.RemoveAt(i);
                             }
 
-                            if (DOES_OBJECT_EXIST(objID) && LOCATE_CHAR_ON_FOOT_3D(Main.PlayerHandle, objPos.X, objPos.Y, objPos.Z, 0.75f, 0.75f, 1.0f, false)
+                            if (DOES_OBJECT_EXIST(objID) && LOCATE_CHAR_ON_FOOT_3D(Main.PlayerHandle, objPos.X, objPos.Y, objPos.Z, 0.75f, 0.75f, 1.25f, false)
                                 && !IS_CHAR_IN_ANY_CAR(Main.PlayerHandle) && !IS_CHAR_IN_AIR(Main.PlayerHandle) && !WeaponHelper.IsAimingAnimPlaying() && !IS_CHAR_SHOOTING(Main.PlayerHandle))
                             {
                                 if (limitedLoadout)

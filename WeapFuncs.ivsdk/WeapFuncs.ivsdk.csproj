@@ -51,6 +51,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AimCamShake.cs" />
+    <Compile Include="AmmoCapUpgrade.cs" />
     <Compile Include="BlindFireFixes.cs" />
     <Compile Include="CombatRoll.cs" />
     <Compile Include="EquipGun.cs" />

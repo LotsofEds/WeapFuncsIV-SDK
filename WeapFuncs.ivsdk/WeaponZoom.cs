@@ -35,49 +35,30 @@ namespace WeapFuncs.ivsdk
             for (int i = 0; i < Main.numOfWeapIDs; i++)
             {
                 if (Main.attachmentConfig.DoesSectionExists(i.ToString()))
-                {
-                    Main.wfAttachConfig.SetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasScopeAttachment", Main.attachmentConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasScopeAttachment", false));
-                }
+                    Main.savefileConfig.SetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasScopeUpgrade", Main.attachmentConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, i.ToString() + "HasScopeUpgrade", false));
             }
-            Main.wfAttachConfig.Save();
-            Main.wfAttachConfig.Load();
+            Main.savefileConfig.Save();
+            Main.savefileConfig.Load();
         }
         public static void LoadWeaponConfig(int weapon)
         {
-            /*if (Main.wConfFile.DoesSectionExists(weapon.ToString()))
-            {
-                if (Main.wfAttachConfig.DoesSectionExists(weapon.ToString()))
-                {
-                    hasAttachment = Main.wfAttachConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "HasScopeAttachment", false);
-                    if (hasAttachment)
-                        weaponZoom = Main.wfAttachConfig.GetFloat(weapon.ToString(), "ScopeMagnification", 1.0f);
-                    else
-                        weaponZoom = Main.wConfFile.GetFloat(weapon.ToString(), "Zoom", 1.0f);
-
-                    scopeOn = Main.wfAttachConfig.GetBoolean(weapon.ToString(), "FirstPerson", false);
-                }
-                else
-                {
-                    weaponZoom = Main.wConfFile.GetFloat(weapon.ToString(), "Zoom", 1.0f);
-                    scopeOn = false;
-                }
-            }
-            Main.wfAttachConfig.Load();*/
-
             int weapIndex = Main.weaponData.FindIndex(w => w.ID == weapon);
-            Main.wfAttachConfig.Load();
+            if (weapIndex < 0)
+                return;
+
             if (Main.wfAttachConfig.DoesSectionExists(weapon.ToString()))
             {
-                bool hasAttachment = Main.wfAttachConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "HasScopeAttachment", false);
+                Main.savefileConfig.Load();
+                bool hasAttachment = Main.savefileConfig.GetBoolean(IVGenericGameStorage.ValidSaveName, weapon.ToString() + "HasScopeUpgrade", false);
                 if (hasAttachment)
-                    weaponZoom = Main.wfAttachConfig.GetFloat(weapon.ToString(), "ScopeMagnification", 1.0f);
+                    weaponZoom = Main.weaponData[weapIndex].ZoomUpgrade;
                 else
                 {
                     if (weapIndex >= 0)
                         weaponZoom = Main.weaponData[weapIndex].Zoom;
                 }
 
-                scopeOn = Main.wfAttachConfig.GetBoolean(weapon.ToString(), "FirstPerson", false);
+                scopeOn = Main.weaponData[weapIndex].FirstPerson;
             }
             else
             {

@@ -33,8 +33,10 @@ namespace WeapFuncs.ivsdk
         private static int fireTypes;
         private static int switchType;
 
+        private static uint alpha = 255;
         private static bool checkTime;
         private static uint fTimer;
+        private static uint aTimer;
 
         private static bool getAccTime;
 
@@ -445,31 +447,53 @@ namespace WeapFuncs.ivsdk
                     fireType = 0;
 
                 PLAY_SOUND_FRONTEND(soundID, "GENERAL_GUNS_AK47_DRY_CLICK");
-                if (showFireModeText)
+                GET_GAME_TIMER(out aTimer);
+            }
+            if (showFireModeText)
+                ProcessUI();
+        }
+        private static void ProcessUI()
+        {
+            if (IS_HUD_PREFERENCE_SWITCHED_ON() && (Main.gTimer <= (aTimer + 5000) || NativeControls.IsGameKeyPressed(0, GameKey.RadarZoom)))
+            {
+                if (Main.gTimer > (aTimer + 4000) && !NativeControls.IsGameKeyPressed(0, GameKey.RadarZoom))
+                    alpha -= ((uint)(Main.frameTime * 250f));
+                else
+                    alpha = 255;
+
+                DRAW_RECT(0.215f, 0.966f, 0.065f, 0.03f, 0, 0, 0, (int)(((float)alpha / 255) * 128));
+
+                SET_TEXT_SCALE(0.2f, 0.2f);
+                SET_TEXT_PROPORTIONAL(true);
+                SET_TEXT_DROPSHADOW(false, 0, 0, 0, 0);
+                SET_TEXT_CENTRE(true);
+                SET_TEXT_COLOUR(255, 255, 255, alpha);
+                SET_TEXT_FONT(6);
+
+                switch (fireType)
                 {
-                    switch (fireType)
-                    {
-                        case 0:
-                            if (switchType == 1)
-                                IVGame.ShowSubtitleMessage("Full-Auto");
-                            else if (switchType == 2)
-                                IVGame.ShowSubtitleMessage("Pump");
-                            else if (switchType == 3)
-                                IVGame.ShowSubtitleMessage("Single");
-                            break;
-                        case 1:
-                            if (switchType == 1)
-                                IVGame.ShowSubtitleMessage("Burst");
-                            else if (switchType == 2)
-                                IVGame.ShowSubtitleMessage("Semi-Auto");
-                            else if (switchType == 3)
-                                IVGame.ShowSubtitleMessage("Simultaneous");
-                            break;
-                        case 2:
-                            IVGame.ShowSubtitleMessage("Semi-Auto");
-                            break;
-                    }
+                    case 0:
+                        if (switchType == 1)
+                            IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Full-Auto");
+                        else if (switchType == 2)
+                            IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Pump");
+                        else if (switchType == 3)
+                            IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Single");
+                        break;
+                    case 1:
+                        if (switchType == 1)
+                            IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Burst");
+                        else if (switchType == 2)
+                            IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Semi-Auto");
+                        else if (switchType == 3)
+                            IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Simultaneous");
+                        break;
+                    case 2:
+                        IVText.TheIVText.ReplaceTextOfTextLabel("TM_9_7", "Semi-Auto");
+                        break;
                 }
+
+                DISPLAY_TEXT(0.215f, 0.96f, "TM_9_7");
             }
         }
     }

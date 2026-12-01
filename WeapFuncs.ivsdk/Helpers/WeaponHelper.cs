@@ -159,6 +159,33 @@ namespace WeapFuncs.ivsdk.Helpers
         public float MaxRecoil { get; set; }
         public float RecoilCrouch { get; set; }
 
+        // GLauncherShit
+        public string GLModel { get; set; }
+        public string GLProjModel { get; set; }
+        public string GLReload { get; set; }
+        public Vector3 GLModelOff { get; set; }
+        public Vector3 GLModelRot { get; set; }
+        public float GLReloadTime { get; set; }
+        public Vector3 GLModelRelOff { get; set; }
+        public Vector3 GLModelRelRot { get; set; }
+        public Vector3 GLGrenadeOff { get; set; }
+        public Vector3 GLGrenadeRot { get; set; }
+        public string GLFireSound { get; set; }
+        public string GLMuzFx { get; set; }
+        public Vector3 GLMuzOff { get; set; }
+        public string GLTrailFx { get; set; }
+        public int GLFuseTime { get; set; }
+        public int GLExplosionType { get; set; }
+        public float GLProjForce { get; set; }
+
+        // ScopeShit
+        public float ZoomUpgrade { get; set; }
+        public bool FirstPerson { get; set; }
+
+        // AmmoUpgradeShit
+        public int ClipAmmoUpgrade { get; set; }
+        public int MaxAmmoUpgrade { get; set; }
+
         public WeaponData()
         {
         }

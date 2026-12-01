@@ -31,99 +31,172 @@ namespace WeapFuncs.ivsdk
     internal class ThrowKnife
     {
         // IniShit
-        private static uint bodyDamage;
-        private static uint limbDamage;
-        private static uint headDamage;
         private static float spinSpd;
         private static bool detachDeath;
         private static bool usePickups;
         private static bool showGlow;
 
+        private static SettingsFile thrownWeapConfig;
+        //private static List<int> weaponList = new List<int>();
+
         // OtherShit
         private static uint propModel;
+        private static float spinShit;
 
+        public static List<ThrownObj> weaponData = new List<ThrownObj>();
         public static List<CTKnife> knifeList = new List<CTKnife>();
         public static float throwingPower = 1f;
         public static float upperArmLength = 0.2884f;
         public static float foreArmLength = 0.2661f;
         public static float thighLength = 0.4157f;
         public static float calfLength = 0.4032f;
-        public static float headWidth = 0.2f;
+        public static float headWidth = 0.20f;
         public static float armWidth = 0.17f;
         public static float legWidth = 0.17f;
         public static float torsoWidth = 0.32f;
+        /*public static float headWidth = 0.2f;
+        public static float armWidth = 0.17f;
+        public static float legWidth = 0.17f;
+        public static float torsoWidth = 0.32f;*/
+
+
+        private static int testObj;
+        private static Vector3 testOff;
+        private static Vector3 testRot;
         public static void Init(SettingsFile settings)
         {
-            bodyDamage = settings.GetUInteger("THROWING KNIVES", "BodyDamage", 10);
-            limbDamage = settings.GetUInteger("THROWING KNIVES", "LimbDamage", 2);
-            headDamage = settings.GetUInteger("THROWING KNIVES", "HeadDamage", 150);
             spinSpd = settings.GetFloat("THROWING KNIVES", "KnifeSpinSpeed", 20);
 
             detachDeath = settings.GetBoolean("THROWING KNIVES", "DislodgeOnDeath", true);
             usePickups = settings.GetBoolean("THROWING KNIVES", "ObjectPickup", false);
             showGlow = settings.GetBoolean("THROWING KNIVES", "ShowGlow", true);
-        }
-        public static void Tick()
-        {
-            //IVGame.ShowSubtitleMessage(Main.aAmmo.ToString() + IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo.ToString());
-            
-            if (IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).WeaponSlot == 1 && Main.aAmmo > IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo)
-                SET_CHAR_AMMO(Main.PlayerHandle, Main.currWeap, (int)IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo);
-            ShowAmmo();
-            ProcessTKnives();
-            if (Main.currWeap == 3 && WeaponHelper.IsPressingAimButton() && IS_CONTROL_JUST_PRESSED(0, (int)GameKey.Action)
-                && !isPlayerPickingUp() && !isPlayerThrowing())
-                SwapToTKnife();
-            else
+
+            thrownWeapConfig = new SettingsFile(string.Format("{0}\\IVSDKDotNet\\scripts\\WeapFuncs\\ThrownWeaps.ini", IVGame.GameStartupPath));
+            thrownWeapConfig.Load();
+
+            weaponData.Clear();
+
+            string[] weaponDatas = thrownWeapConfig.GetSectionNames();
+
+            for (int i = 0; i < weaponDatas.Count(); i++)
             {
-                if (IS_CONTROL_JUST_PRESSED(0, (int)GameKey.Action) && propModel == GET_HASH_KEY_2("w_knife"))
-                    SwapToRKnife();
+                weaponData.Add(new ThrownObj());
+                int weapID = Int32.Parse(weaponDatas[i].Trim());
+
+                weaponData[i].Weapon = weapID;
+                weaponData[i].BodyDamage = thrownWeapConfig.GetUInteger(weapID.ToString(), "BodyDamage", 0);
+                weaponData[i].LimbDamage = thrownWeapConfig.GetUInteger(weapID.ToString(), "LimbDamage", 0);
+                weaponData[i].HeadDamage = thrownWeapConfig.GetUInteger(weapID.ToString(), "HeadDamage", 0);
+                weaponData[i].Attaches = thrownWeapConfig.GetBoolean(weapID.ToString(), "AttachesToPed", false);
+                weaponData[i].AttachRot = thrownWeapConfig.GetVector3(weapID.ToString(), "AttachRotation", Vector3.Zero);
+                weaponData[i].SpinSpeed = thrownWeapConfig.GetFloat(weapID.ToString(), "SpinSpeed", 0);
+                weaponData[i].SoundOnHit = thrownWeapConfig.GetValue(weapID.ToString(), "SoundOnHit", "");
             }
         }
-        public static void ShowAmmo()
+        public static void UnInit()
         {
-            if (Main.currWeap != 3)
-                return;
-            SET_TEXT_FONT(4);
+            DELETE_OBJECT(ref testObj);
 
-            SET_TEXT_PROPORTIONAL(true);
-            SET_TEXT_DRAW_BEFORE_FADE(true);
-            SET_TEXT_EDGE(true, 10, 10, 10, 5);
-            SET_TEXT_CENTRE(true);
+            for (int i = 0; i < knifeList.Count; i++)
+            {
+                if (DOES_OBJECT_EXIST(knifeList[i].Obj))
+                    DELETE_OBJECT(ref knifeList[i].Obj);
 
-            SET_TEXT_COLOUR(255, 255, 255, 255);
-            SET_TEXT_SCALE(0.225f, 0.45f);
-
-            DISPLAY_TEXT_WITH_NUMBER(0.934f, 0.3f, "NUMBER", Main.aAmmo);
+                knifeList.RemoveAt(i);
+            }
         }
-        public static void SwapToTKnife()
+        public static void Tick()
+        {   
+            /*if (!DOES_OBJECT_EXIST(testObj))
+                CREATE_OBJECT(GET_HASH_KEY("w_fireaxe"), Vector3.Zero, out testObj, true);
+            else
+            {
+                spinShit += Main.frameTime * 10;
+                if (spinShit >= 360)
+                    spinShit = 0;
+
+                ATTACH_OBJECT_TO_PED(testObj, Main.PlayerHandle, (int)eBone.BONE_HEAD, Vector3.Zero, new Vector3(0, 0, spinShit), 1);
+            }*/
+
+            if (IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).WeaponSlot == 1 && Main.aAmmo > IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo)
+                SET_CHAR_AMMO(Main.PlayerHandle, Main.currWeap, (int)IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo);
+            
+            ProcessTKnives();
+
+            for (int i = 0; i < weaponData.Count; i++)
+            {
+                GET_WEAPONTYPE_MODEL(weaponData[i].Weapon, out uint wModel);
+
+                if (Main.currWeap == weaponData[i].Weapon && WeaponHelper.IsPressingAimButton() && IS_CONTROL_JUST_PRESSED(0, (int)GameKey.Action)
+                    && !isPlayerPickingUp() && !isPlayerThrowing())
+                    SwapToTKnife(i);
+                else if (IS_CONTROL_JUST_PRESSED(0, (int)GameKey.Action) && propModel == wModel)
+                    SwapToRKnife(weaponData[i].Weapon);
+
+                if (Main.currWeap == weaponData[i].Weapon)
+                {
+                    ShowAmmo(weaponData[i].Weapon);
+                    break;
+                }
+            }
+        }
+        public static void ShowAmmo(int weap)
         {
+            if (Main.currWeap != weap)
+                return;
+
+            if (IS_HUD_PREFERENCE_SWITCHED_ON() && NativeControls.IsGameKeyPressed(0, GameKey.RadarZoom))
+            {
+                DRAW_RECT(0.915f, 0.176f, 0.07f, 0.04f, 0, 0, 0, 128);
+
+                SET_TEXT_PROPORTIONAL(true);
+                SET_TEXT_DROPSHADOW(false, 0, 0, 0, 0);
+                SET_TEXT_CENTRE(true);
+
+                SET_TEXT_COLOUR(255, 255, 255, 255);
+                SET_TEXT_SCALE(0.25f, 0.25f);
+
+                SET_TEXT_FONT(6);
+                DISPLAY_TEXT(0.915f, 0.17f, "BLIP_18");
+
+                USE_PREVIOUS_FONT_SETTINGS();
+
+                SET_TEXT_EDGE(true, 10, 10, 10, 5);
+                SET_TEXT_SCALE(0.225f, 0.45f);
+                SET_TEXT_FONT(4);
+                DISPLAY_TEXT_WITH_NUMBER(0.915f, 0.2f, "NUMBER", Main.aAmmo);
+            }
+        }
+        public static void SwapToTKnife(int i)
+        {
+            GET_WEAPONTYPE_MODEL(weaponData[i].Weapon, out uint wModel);
+
             CLEAR_CHAR_TASKS(Main.PlayerHandle);
-            CREATE_OBJECT(GET_HASH_KEY("w_knife"), Main.PlayerPos.X, Main.PlayerPos.Y, Main.PlayerPos.Z + 300, out int knifeObj, true);
+            CREATE_OBJECT((int)wModel, Main.PlayerPos.X, Main.PlayerPos.Y, Main.PlayerPos.Z + 300, out int knifeObj, true);
             SET_OBJECT_AS_STEALABLE(knifeObj, true);
             if (Main.aAmmo > 1)
-                ADD_AMMO_TO_CHAR(Main.PlayerHandle, 3, -1);
+                ADD_AMMO_TO_CHAR(Main.PlayerHandle, weaponData[i].Weapon, -1);
             else
-                REMOVE_WEAPON_FROM_CHAR(Main.PlayerHandle, 3);
+                REMOVE_WEAPON_FROM_CHAR(Main.PlayerHandle, weaponData[i].Weapon);
 
             GIVE_PED_PICKUP_OBJECT(Main.PlayerHandle, knifeObj, true);
 
             lock (knifeList)
-                knifeList.Add(new CTKnife(knifeObj));
+                knifeList.Add(new CTKnife(knifeObj, i));
         }
-        public static void SwapToRKnife()
+        public static void SwapToRKnife(int weap)
         {
             if (HAS_CHAR_GOT_WEAPON(Main.PlayerHandle, 46))
                 REMOVE_WEAPON_FROM_CHAR(Main.PlayerHandle, 46);
-            if (!HAS_CHAR_GOT_WEAPON(Main.PlayerHandle, 3))
+            if (!HAS_CHAR_GOT_WEAPON(Main.PlayerHandle, weap))
             {
                 if (Main.currWeap == 0)
-                    GIVE_WEAPON_TO_CHAR(Main.PlayerHandle, 3, 1, true);
+                    GIVE_WEAPON_TO_CHAR(Main.PlayerHandle, weap, 1, true);
                 else
-                    GIVE_DELAYED_WEAPON_TO_CHAR(Main.PlayerHandle, 3, 1, false);
+                    GIVE_DELAYED_WEAPON_TO_CHAR(Main.PlayerHandle, weap, 1, false);
             }
             else
-                ADD_AMMO_TO_CHAR(Main.PlayerHandle, 3, 1);
+                ADD_AMMO_TO_CHAR(Main.PlayerHandle, weap, 1);
         }
         public static void ProcessTKnives()
         {
@@ -139,15 +212,17 @@ namespace WeapFuncs.ivsdk
                 {
                     int kObj = knifeList[i].Obj;
 
+                    GET_WEAPONTYPE_MODEL(weaponData[knifeList[i].DataID].Weapon, out uint wModel);
+
                     GET_KEY_FOR_CHAR_IN_ROOM(Main.PlayerHandle, out uint rKey);
 
                     if (knifeList[i].State == EKnifeState.InHand && !WeaponHelper.IsPressingAimButton() && !isPlayerThrowing() && !isPlayerPickingUp())
                     {
                         DELETE_OBJECT(ref kObj);
-                        SwapToRKnife();
+                        SwapToRKnife(weaponData[knifeList[i].DataID].Weapon);
                         return;
                     }
-                    if (GET_OBJECT_PED_IS_HOLDING(Main.PlayerHandle) == kObj && isPlayerThrowing() && propModel == GET_HASH_KEY_2("w_knife"))
+                    if (GET_OBJECT_PED_IS_HOLDING(Main.PlayerHandle) == kObj && isPlayerThrowing() && propModel == wModel)
                         knifeList[i].State = EKnifeState.Throwing;
 
                     else if (knifeList[i].State == EKnifeState.Throwing)
@@ -158,7 +233,7 @@ namespace WeapFuncs.ivsdk
 
                         SET_OBJECT_INITIAL_ROTATION_VELOCITY(kObj, 0.0f, spinSpd, 0.0f);
                     }
-                    else if (propModel != GET_HASH_KEY_2("w_knife") && knifeList[i].State == EKnifeState.InHand)
+                    else if (propModel != wModel && knifeList[i].State == EKnifeState.InHand)
                     {
                         DELETE_OBJECT(ref kObj);
                         return;
@@ -190,7 +265,7 @@ namespace WeapFuncs.ivsdk
                     {
                         if (knifeList[i].State == EKnifeState.Abandoned)
                         {
-                            int wIndex = Main.weaponData.FindIndex(w => w.ID == 3);
+                            int wIndex = Main.weaponData.FindIndex(w => w.ID == weaponData[knifeList[i].DataID].Weapon);
                             if (showGlow)
                             {
                                 Color colorGlow = Color.FromName("OrangeRed");
@@ -209,7 +284,7 @@ namespace WeapFuncs.ivsdk
                                     string weapPickSound = Main.weaponData[wIndex].PickupSound;
                                     PLAY_SOUND(-1, weapPickSound);
                                 }
-                                SwapToRKnife();
+                                SwapToRKnife(weaponData[knifeList[i].DataID].Weapon);
                             }
                         }
                         else if (knifeList[i].State == EKnifeState.Sticking)
@@ -217,6 +292,14 @@ namespace WeapFuncs.ivsdk
 
                         else if (knifeList[i].State == EKnifeState.Thrown && !DOES_CHAR_EXIST(knifeList[i].Victim))
                             ProcessGetPedToAttach(i, kObj);
+
+                        else if (knifeList[i].State == EKnifeState.Stuck)
+                        {
+                            if (!DOES_CHAR_EXIST(knifeList[i].Victim))
+                                DELETE_OBJECT(ref kObj);
+                            else if (knifeList[i].Victim == Main.PlayerHandle && IS_CHAR_STOPPED(Main.PlayerHandle))
+                                UnattachKnifeForPickup(i, kObj);
+                        }
                     }
                 }
             }
@@ -235,7 +318,8 @@ namespace WeapFuncs.ivsdk
 
                     knifeList[i].Victim = pedHandle;
                     GET_OBJECT_VELOCITY(obj, out float vX, out float vY, out float vZ);
-                    SET_OBJECT_COLLISION(obj, false);
+                    if (weaponData[knifeList[i].DataID].Attaches)
+                        SET_OBJECT_COLLISION(obj, false);
 
                     uint bone = (uint)GetClosestBone(obj, pedHandle);
 
@@ -247,7 +331,16 @@ namespace WeapFuncs.ivsdk
                     PANIC_SCREAM(pedHandle);
                     knifeList[i].Velo = new Vector3(vX, vY, vZ);
                     knifeList[i].Bone = bone;
-                    ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, Vector3.Zero, 0);
+
+                    if (weaponData[knifeList[i].DataID].Attaches)
+                        ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, Vector3.Zero, 0);
+                    //ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, new Vector3(Helper.DegreeToRadian(0), Helper.DegreeToRadian(0), Helper.DegreeToRadian(0)), 0);
+                    //ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, Vector3.Zero, 0);
+                    else
+                        APPLY_FORCE_TO_OBJECT(obj, 3, -vX, -vY, -vZ, 0, 0, 0, 0, 0, 0, 1);
+
+                    if (weaponData[knifeList[i].DataID].SoundOnHit != "")
+                        PLAY_SOUND_FROM_POSITION(-1, weaponData[knifeList[i].DataID].SoundOnHit, kPos);
 
                     knifeList[i].State = EKnifeState.Sticking;
                 }
@@ -258,12 +351,15 @@ namespace WeapFuncs.ivsdk
         public static void ProcessAttachKnifeToPed(int i, int obj)
         {
             Vector3 origOff = GetAttachOffset(obj, knifeList[i].Velo, knifeList[i].Victim);
-            Vector3 attachRot = GetAttachRotation(origOff);
             Vector3 attachOff = Vector3.Add(origOff, GetBoneOffset(knifeList[i].Victim, (eBone)knifeList[i].Bone, obj));
+            //origOff = GetAttachOffset2(obj, knifeList[i].Velo, knifeList[i].Victim);
+            Vector3 attachRot = GetAttachRotation(origOff);
 
-            Vector3 rotDeg = new Vector3(Helper.RadianToDegree(attachRot.X), Helper.RadianToDegree(attachRot.Y), Helper.RadianToDegree(attachRot.Z));
-
-            ATTACH_OBJECT_TO_PED(obj, knifeList[i].Victim, knifeList[i].Bone, attachOff, attachRot, 0);
+            testOff = attachOff;
+            testRot = attachRot;
+            //attachRot = Vector3.Zero;
+            if (weaponData[knifeList[i].DataID].Attaches)
+                ATTACH_OBJECT_TO_PED(obj, knifeList[i].Victim, knifeList[i].Bone, attachOff, attachRot, 0);
 
             uint pedDmg = 0;
 
@@ -272,11 +368,11 @@ namespace WeapFuncs.ivsdk
                 if (knifeList[i].Bone == (uint)PedBones()[b])
                 {
                     if (b < 2)
-                        pedDmg = headDamage;
+                        pedDmg = weaponData[knifeList[i].DataID].HeadDamage;
                     else if (b > 8)
-                        pedDmg = limbDamage;
+                        pedDmg = weaponData[knifeList[i].DataID].LimbDamage;
                     else
-                        pedDmg = bodyDamage;
+                        pedDmg = weaponData[knifeList[i].DataID].BodyDamage;
                     break;
                 }
             }
@@ -285,11 +381,15 @@ namespace WeapFuncs.ivsdk
             SET_CHAR_HEALTH(knifeList[i].Victim, health - pedDmg);
             CLEAR_OBJECT_LAST_DAMAGE_ENTITY(obj);
 
-            knifeList[i].State = EKnifeState.Stuck;
+            if (weaponData[knifeList[i].DataID].Attaches)
+                knifeList[i].State = EKnifeState.Stuck;
+            else
+                knifeList[i].State = EKnifeState.Abandoned;
         }
         public static void UnattachKnifeForPickup(int i, int obj)
         {
-            if (DOES_CHAR_EXIST(knifeList[i].Victim) && IS_CHAR_INJURED(knifeList[i].Victim))
+            if (DOES_CHAR_EXIST(knifeList[i].Victim) && (IS_CHAR_INJURED(knifeList[i].Victim)
+                || (knifeList[i].Victim == Main.PlayerHandle && IS_CHAR_STOPPED(Main.PlayerHandle))))
             {
                 if (IS_OBJECT_ATTACHED(obj))
                 {
@@ -425,7 +525,23 @@ namespace WeapFuncs.ivsdk
             eBone closestBone = GetClosestBone(obj, ped);
             Quaternion identity = Quaternion.Identity;
             Vector3 zero = Vector3.Zero;
-            GET_OBJECT_COORDINATES(obj, out Vector3 position);
+            GET_PED_BONE_POSITION(ped, (uint)closestBone, Vector3.Zero, out Vector3 bonePosition);
+
+            GET_OBJECT_QUATERNION(obj, out float qX, out float qY, out float qZ, out float qW);
+            Quaternion rotationQuaternion = new Quaternion(qX, qY, qZ, qW);
+            DETACH_OBJECT(obj, true);
+            Vector3 attachOffset = Vector3.Transform(Vector3.Transform(Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone)),
+                Quaternion.Normalize(Quaternion.Inverse(rotationQuaternion))), Quaternion.CreateFromYawPitchRoll(0, 0, 0));
+            //Vector3 attachOffset = Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone));
+
+            //attachOffset = new Vector3(attachOffset.X, attachOffset.Y, attachOffset.Z - 0.4f);
+            return attachOffset;
+        }
+        public static Vector3 GetAttachOffset2(int obj, Vector3 velo, int ped)
+        {
+            eBone closestBone = GetClosestBone(obj, ped);
+            Quaternion identity = Quaternion.Identity;
+            Vector3 zero = Vector3.Zero;
             GET_PED_BONE_POSITION(ped, (uint)closestBone, Vector3.Zero, out Vector3 bonePosition);
 
             GET_OBJECT_QUATERNION(obj, out float qX, out float qY, out float qZ, out float qW);
@@ -433,6 +549,7 @@ namespace WeapFuncs.ivsdk
             DETACH_OBJECT(obj, true);
             Vector3 attachOffset = Vector3.Transform(Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone)),
                 Quaternion.Normalize(Quaternion.Inverse(rotationQuaternion)));
+            //Vector3 attachOffset = Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone));
 
             return attachOffset;
         }
@@ -534,15 +651,31 @@ namespace WeapFuncs.ivsdk
     }
     public class CTKnife
     {
+        public int DataID;
         public int Victim;
         public int Obj;
         public Vector3 Velo;
         public uint Bone;
         public EKnifeState State;
-        public CTKnife(int obj)
+        public CTKnife(int obj, int dataID)
         {
             Obj = obj;
             State = EKnifeState.InHand;
+            DataID = dataID;
+        }
+    }
+    public class ThrownObj
+    {
+        public int Weapon;
+        public uint BodyDamage;
+        public uint LimbDamage;
+        public uint HeadDamage;
+        public bool Attaches;
+        public Vector3 AttachRot;
+        public float SpinSpeed;
+        public string SoundOnHit;
+        public ThrownObj()
+        {
         }
     }
 }

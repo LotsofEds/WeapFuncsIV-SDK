@@ -5,6 +5,7 @@ using IVSDKDotNet.Hooking;
 using IVSDKDotNet.Native;
 using System;
 using System.Collections.Generic;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Numerics;
@@ -43,6 +44,7 @@ namespace WeapFuncs.ivsdk
         public static bool combatRollEnable;
         public static bool hideHUDBlindFireEnable;
         public static bool throwKnifeEnable;
+        public static bool ammoCapUpgradeEnable;
 
         // Other variables n shit
         public static bool resetShit;
@@ -70,6 +72,7 @@ namespace WeapFuncs.ivsdk
         public static SettingsFile wfConfig;
         public static SettingsFile attachmentConfig;
         public static SettingsFile wfAttachConfig;
+        public static SettingsFile savefileConfig;
 
         public static List<WeaponData> weaponData = new List<WeaponData>();
         public Main()
@@ -96,6 +99,8 @@ namespace WeapFuncs.ivsdk
             Pickups.IngameStart();
             SwitchWeapNoReload.IngameStart();
             CombatRoll.IngameStart();
+            AmmoCapUpgrade.IngameStart();
+            LessSuckyMiniguns.IngameStart();
         }
         private void Main_Uninitialize(object sender, EventArgs e)
         {
@@ -105,6 +110,7 @@ namespace WeapFuncs.ivsdk
             Pickups.UnInit();
             SwitchWeapNoReload.UnInit();
             SelectFire.UnInit();
+            ThrowKnife.UnInit();
             //ShoulderSwap.UnInit();
             //Silence.UnInit();
         }
@@ -117,12 +123,13 @@ namespace WeapFuncs.ivsdk
             wfAttachConfig.Load();
 
             if (System.IO.File.Exists(string.Format("{0}\\IVSDKDotNet\\scripts\\ImprovedGunStores\\Attachments.ini", IVGame.GameStartupPath)))
-            {
                 attachmentConfig = new SettingsFile(string.Format("{0}\\IVSDKDotNet\\scripts\\ImprovedGunStores\\Attachments.ini", IVGame.GameStartupPath));
-            }
             else
                 attachmentConfig = wfAttachConfig;
             attachmentConfig.Load();
+
+            savefileConfig = new SettingsFile(string.Format("{0}\\IVSDKDotNet\\scripts\\WeapFuncs\\SaveData.ini", IVGame.GameStartupPath));
+            savefileConfig.Load();
 
             LoadSettings(Settings);
             GetWeaponData();
@@ -257,13 +264,15 @@ namespace WeapFuncs.ivsdk
                 CombatRoll.Tick();
             if (hideHUDBlindFireEnable)
                 HideHUDBlindfire.Tick();
+            if (throwKnifeEnable)
+                ThrowKnife.Tick();
+            if (ammoCapUpgradeEnable)
+                AmmoCapUpgrade.Tick();
             //NightVision.Tick();
 
             //Silence.Tick();
             //ObjectTest.Tick();
             //ShoulderSwap.Tick();
-            if (throwKnifeEnable)
-                ThrowKnife.Tick();
         }
         private void Main_ProcessCamera(object sender, EventArgs e)
         {
@@ -347,9 +356,42 @@ namespace WeapFuncs.ivsdk
                 weaponData[i].MaxRecoil = Main.wConfFile.GetFloat(weapID.ToString(), "MaximumRecoil", 0.0f);
                 weaponData[i].RecoilCrouch = Main.wConfFile.GetFloat(weapID.ToString(), "CrouchMultiplier", 0.0f);
 
+                GetGLaunchData(i, weapID);
+                GetAttachData(i, weapID);
+
                 if (weaponData[i].ID >= numOfWeapIDs)
                     numOfWeapIDs = weaponData[i].ID;
             }
+        }
+        private static void GetGLaunchData(int i, int weapon)
+        {
+            weaponData[i].GLModel = Main.wfAttachConfig.GetValue(weapon.ToString(), "GrenadeLauncherModel", "");
+            weaponData[i].GLProjModel = Main.wfAttachConfig.GetValue(weapon.ToString(), "GrenadeModel", "");
+            weaponData[i].GLReload = Main.wfAttachConfig.GetValue(weapon.ToString(), "GrenadeLauncherReloadAnim", "");
+            weaponData[i].GLModelOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherOffset", Vector3.Zero);
+            weaponData[i].GLModelRot = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherRot", Vector3.Zero);
+            weaponData[i].GLReloadTime = Main.wfAttachConfig.GetFloat(weapon.ToString(), "GrenadeLauncherReloadAttachTime", 0);
+            weaponData[i].GLModelRelOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherReloadOffset", Vector3.Zero);
+            weaponData[i].GLModelRelRot = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeLauncherReloadRot", Vector3.Zero);
+            weaponData[i].GLGrenadeOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeOffset", Vector3.Zero);
+            weaponData[i].GLGrenadeRot = Main.wfAttachConfig.GetVector3(weapon.ToString(), "GrenadeRot", Vector3.Zero);
+            weaponData[i].GLFireSound = Main.wfAttachConfig.GetValue(weapon.ToString(), "FireSound", "");
+            weaponData[i].GLMuzFx = Main.wfAttachConfig.GetValue(weapon.ToString(), "MuzzleFx", "");
+            weaponData[i].GLMuzOff = Main.wfAttachConfig.GetVector3(weapon.ToString(), "MuzzleFxOffset", Vector3.Zero);
+            weaponData[i].GLTrailFx = Main.wfAttachConfig.GetValue(weapon.ToString(), "TrailFx", "");
+
+            weaponData[i].GLFuseTime = Main.wfAttachConfig.GetInteger(weapon.ToString(), "GrenadeFuseTime", 4000);
+            weaponData[i].GLExplosionType = Main.wfAttachConfig.GetInteger(weapon.ToString(), "ExplosionType", 0);
+            weaponData[i].GLProjForce = Main.wfAttachConfig.GetFloat(weapon.ToString(), "ProjectileForce", 40);
+        }
+
+        private static void GetAttachData(int i, int weapon)
+        {
+            weaponData[i].ZoomUpgrade = Main.wfAttachConfig.GetFloat(weapon.ToString(), "ScopeMagnification", 1.0f);
+            weaponData[i].FirstPerson = Main.wfAttachConfig.GetBoolean(weapon.ToString(), "FirstPerson", false);
+
+            weaponData[i].ClipAmmoUpgrade = Main.wfAttachConfig.GetInteger(weapon.ToString(), "ClipAmmoUpgrade", 0);
+            weaponData[i].MaxAmmoUpgrade = Main.wfAttachConfig.GetInteger(weapon.ToString(), "MaxAmmoUpgrade", 0);
         }
         private void LoadSettings(SettingsFile settings)
         {
@@ -367,7 +409,7 @@ namespace WeapFuncs.ivsdk
             allRoundReload = settings.GetBoolean("RELOADS", "AllRoundReload", false);
             headShotty = settings.GetBoolean("OTHER", "LethalShotgunHeadshot", false);
             tapFireFixEnable = settings.GetBoolean("RECOIL & BULLETSPREAD", "TapFireBulletspreadFix", false);
-            gLaunchEnable = settings.GetBoolean("ATTACHMENTS", "GrenadeLauncherAttachment", false);
+            gLaunchEnable = settings.GetBoolean("WEAPON UPGRADES", "GrenadeLauncherAttachment", false);
             flameOn = settings.GetBoolean("FLAMETHROWER", "FlameEnable", false);
             equipGun = settings.GetBoolean("OTHER", "HolsteredWeaponsOnPlayer", false);
             enableStun = settings.GetBoolean("FLASHBANG", "StunGrenadeEnable", false);
@@ -381,6 +423,7 @@ namespace WeapFuncs.ivsdk
             combatRollEnable = settings.GetBoolean("OTHER", "FireWhileRolling", false);
             hideHUDBlindFireEnable = settings.GetBoolean("OTHER", "HideHUDWhileBlindFiring", false);
             throwKnifeEnable = settings.GetBoolean("THROWING KNIVES", "Enable", false);
+            ammoCapUpgradeEnable = settings.GetBoolean("WEAPON UPGRADES", "AmmoCapacityUpgrades", false);
         }
     }
 }
