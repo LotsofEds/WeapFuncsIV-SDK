@@ -56,9 +56,9 @@ namespace WeapFuncs.ivsdk
         private static Vector3 testRot;
         public static void Init(SettingsFile settings)
         {
-            detachDeath = settings.GetBoolean("THROWING KNIVES", "DislodgeOnDeath", true);
-            usePickups = settings.GetBoolean("THROWING KNIVES", "ObjectPickup", false);
-            showGlow = settings.GetBoolean("THROWING KNIVES", "ShowGlow", true);
+            detachDeath = settings.GetBoolean("THROWN MELEE", "DislodgeOnDeath", true);
+            usePickups = settings.GetBoolean("THROWN MELEE", "ObjectPickup", false);
+            showGlow = settings.GetBoolean("THROWN MELEE", "ShowGlow", true);
 
             thrownWeapConfig = new SettingsFile(string.Format("{0}\\IVSDKDotNet\\scripts\\WeapFuncs\\ThrownWeaps.ini", IVGame.GameStartupPath));
             thrownWeapConfig.Load();

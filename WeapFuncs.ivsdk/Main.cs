@@ -422,7 +422,7 @@ namespace WeapFuncs.ivsdk
             pickupGlowEnable = settings.GetBoolean("PICKUPS", "CustomPickupGlow", false);
             combatRollEnable = settings.GetBoolean("OTHER", "FireWhileRolling", false);
             hideHUDBlindFireEnable = settings.GetBoolean("OTHER", "HideHUDWhileBlindFiring", false);
-            throwKnifeEnable = settings.GetBoolean("THROWING KNIVES", "Enable", false);
+            throwKnifeEnable = settings.GetBoolean("THROWN MELEE", "Enable", false);
             ammoCapUpgradeEnable = settings.GetBoolean("WEAPON UPGRADES", "AmmoCapacityUpgrades", false);
         }
     }
