@@ -31,17 +31,12 @@ namespace WeapFuncs.ivsdk
     internal class ThrowKnife
     {
         // IniShit
-        private static float spinSpd;
         private static bool detachDeath;
         private static bool usePickups;
         private static bool showGlow;
 
         private static SettingsFile thrownWeapConfig;
-        //private static List<int> weaponList = new List<int>();
-
-        // OtherShit
         private static uint propModel;
-        private static float spinShit;
 
         public static List<ThrownObj> weaponData = new List<ThrownObj>();
         public static List<CTKnife> knifeList = new List<CTKnife>();
@@ -54,10 +49,6 @@ namespace WeapFuncs.ivsdk
         public static float armWidth = 0.17f;
         public static float legWidth = 0.17f;
         public static float torsoWidth = 0.32f;
-        /*public static float headWidth = 0.2f;
-        public static float armWidth = 0.17f;
-        public static float legWidth = 0.17f;
-        public static float torsoWidth = 0.32f;*/
 
 
         private static int testObj;
@@ -65,8 +56,6 @@ namespace WeapFuncs.ivsdk
         private static Vector3 testRot;
         public static void Init(SettingsFile settings)
         {
-            spinSpd = settings.GetFloat("THROWING KNIVES", "KnifeSpinSpeed", 20);
-
             detachDeath = settings.GetBoolean("THROWING KNIVES", "DislodgeOnDeath", true);
             usePickups = settings.GetBoolean("THROWING KNIVES", "ObjectPickup", false);
             showGlow = settings.GetBoolean("THROWING KNIVES", "ShowGlow", true);
@@ -88,6 +77,7 @@ namespace WeapFuncs.ivsdk
                 weaponData[i].LimbDamage = thrownWeapConfig.GetUInteger(weapID.ToString(), "LimbDamage", 0);
                 weaponData[i].HeadDamage = thrownWeapConfig.GetUInteger(weapID.ToString(), "HeadDamage", 0);
                 weaponData[i].Attaches = thrownWeapConfig.GetBoolean(weapID.ToString(), "AttachesToPed", false);
+                weaponData[i].AttachOff = thrownWeapConfig.GetVector3(weapID.ToString(), "AttachOffset", Vector3.Zero);
                 weaponData[i].AttachRot = thrownWeapConfig.GetVector3(weapID.ToString(), "AttachRotation", Vector3.Zero);
                 weaponData[i].SpinSpeed = thrownWeapConfig.GetFloat(weapID.ToString(), "SpinSpeed", 0);
                 weaponData[i].SoundOnHit = thrownWeapConfig.GetValue(weapID.ToString(), "SoundOnHit", "");
@@ -106,18 +96,7 @@ namespace WeapFuncs.ivsdk
             }
         }
         public static void Tick()
-        {   
-            /*if (!DOES_OBJECT_EXIST(testObj))
-                CREATE_OBJECT(GET_HASH_KEY("w_fireaxe"), Vector3.Zero, out testObj, true);
-            else
-            {
-                spinShit += Main.frameTime * 10;
-                if (spinShit >= 360)
-                    spinShit = 0;
-
-                ATTACH_OBJECT_TO_PED(testObj, Main.PlayerHandle, (int)eBone.BONE_HEAD, Vector3.Zero, new Vector3(0, 0, spinShit), 1);
-            }*/
-
+        {
             if (IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).WeaponSlot == 1 && Main.aAmmo > IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo)
                 SET_CHAR_AMMO(Main.PlayerHandle, Main.currWeap, (int)IVWeaponInfo.GetWeaponInfo((uint)Main.currWeap).MaxAmmo);
             
@@ -131,7 +110,10 @@ namespace WeapFuncs.ivsdk
                     && !isPlayerPickingUp() && !isPlayerThrowing())
                     SwapToTKnife(i);
                 else if (IS_CONTROL_JUST_PRESSED(0, (int)GameKey.Action) && propModel == wModel)
+                {
                     SwapToRKnife(weaponData[i].Weapon);
+                    SET_CURRENT_CHAR_WEAPON(Main.PlayerHandle, weaponData[knifeList[i].DataID].Weapon, true);
+                }
 
                 if (Main.currWeap == weaponData[i].Weapon)
                 {
@@ -157,7 +139,7 @@ namespace WeapFuncs.ivsdk
                 SET_TEXT_SCALE(0.25f, 0.25f);
 
                 SET_TEXT_FONT(6);
-                DISPLAY_TEXT(0.915f, 0.17f, "BLIP_18");
+                DISPLAY_TEXT(0.915f, 0.17f, "NF_STATUS_110");
 
                 USE_PREVIOUS_FONT_SETTINGS();
 
@@ -220,6 +202,7 @@ namespace WeapFuncs.ivsdk
                     {
                         DELETE_OBJECT(ref kObj);
                         SwapToRKnife(weaponData[knifeList[i].DataID].Weapon);
+                        SET_CURRENT_CHAR_WEAPON(Main.PlayerHandle, weaponData[knifeList[i].DataID].Weapon, true);
                         return;
                     }
                     if (GET_OBJECT_PED_IS_HOLDING(Main.PlayerHandle) == kObj && isPlayerThrowing() && propModel == wModel)
@@ -231,7 +214,7 @@ namespace WeapFuncs.ivsdk
                         GET_CHAR_HEADING(Main.PlayerHandle, out float pHdng);
                         SET_OBJECT_HEADING(kObj, pHdng + 90);
 
-                        SET_OBJECT_INITIAL_ROTATION_VELOCITY(kObj, 0.0f, spinSpd, 0.0f);
+                        SET_OBJECT_INITIAL_ROTATION_VELOCITY(kObj, 0.0f, weaponData[knifeList[i].DataID].SpinSpeed, 0.0f);
                     }
                     else if (propModel != wModel && knifeList[i].State == EKnifeState.InHand)
                     {
@@ -332,9 +315,10 @@ namespace WeapFuncs.ivsdk
                     knifeList[i].Velo = new Vector3(vX, vY, vZ);
                     knifeList[i].Bone = bone;
 
+                    Vector3 attachRot = weaponData[knifeList[i].DataID].AttachRot;
+
                     if (weaponData[knifeList[i].DataID].Attaches)
-                        ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, Vector3.Zero, 0);
-                    //ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, new Vector3(Helper.DegreeToRadian(0), Helper.DegreeToRadian(0), Helper.DegreeToRadian(0)), 0);
+                        ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, weaponData[knifeList[i].DataID].AttachOff, new Vector3(Helper.DegreeToRadian(attachRot.X), Helper.DegreeToRadian(attachRot.Y), Helper.DegreeToRadian(attachRot.Z)), 0);
                     //ATTACH_OBJECT_TO_PED(obj, pedHandle, (uint)bone, Vector3.Zero, Vector3.Zero, 0);
                     else
                         APPLY_FORCE_TO_OBJECT(obj, 3, -vX, -vY, -vZ, 0, 0, 0, 0, 0, 0, 1);
@@ -350,14 +334,13 @@ namespace WeapFuncs.ivsdk
         }
         public static void ProcessAttachKnifeToPed(int i, int obj)
         {
-            Vector3 origOff = GetAttachOffset(obj, knifeList[i].Velo, knifeList[i].Victim);
-            Vector3 attachOff = Vector3.Add(origOff, GetBoneOffset(knifeList[i].Victim, (eBone)knifeList[i].Bone, obj));
-            //origOff = GetAttachOffset2(obj, knifeList[i].Velo, knifeList[i].Victim);
+            Vector3 origOff = GetAttachOffset(i, obj, knifeList[i].Velo, knifeList[i].Victim);
             Vector3 attachRot = GetAttachRotation(origOff);
 
-            testOff = attachOff;
-            testRot = attachRot;
-            //attachRot = Vector3.Zero;
+            //attachRot = new Vector3(attachRot.X, 0, (attachRot.Z < 0 ? attachRot.Z + Helper.DegreeToRadian(180) : attachRot.Z));
+            //origOff = GetAttachOffset(i, obj, knifeList[i].Velo, knifeList[i].Victim);
+            Vector3 attachOff = Vector3.Add(origOff, GetBoneOffset(knifeList[i].Victim, (eBone)knifeList[i].Bone, obj));
+            
             if (weaponData[knifeList[i].DataID].Attaches)
                 ATTACH_OBJECT_TO_PED(obj, knifeList[i].Victim, knifeList[i].Bone, attachOff, attachRot, 0);
 
@@ -520,7 +503,7 @@ namespace WeapFuncs.ivsdk
                 Helper.DegreeToRadian(rotation.Y),
                 Helper.DegreeToRadian(rotation.Z));
         }
-        public static Vector3 GetAttachOffset(int obj, Vector3 velo, int ped)
+        public static Vector3 GetAttachOffset(int i, int obj, Vector3 velo, int ped)
         {
             eBone closestBone = GetClosestBone(obj, ped);
             Quaternion identity = Quaternion.Identity;
@@ -530,11 +513,11 @@ namespace WeapFuncs.ivsdk
             GET_OBJECT_QUATERNION(obj, out float qX, out float qY, out float qZ, out float qW);
             Quaternion rotationQuaternion = new Quaternion(qX, qY, qZ, qW);
             DETACH_OBJECT(obj, true);
-            Vector3 attachOffset = Vector3.Transform(Vector3.Transform(Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone)),
-                Quaternion.Normalize(Quaternion.Inverse(rotationQuaternion))), Quaternion.CreateFromYawPitchRoll(0, 0, 0));
-            //Vector3 attachOffset = Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone));
 
-            //attachOffset = new Vector3(attachOffset.X, attachOffset.Y, attachOffset.Z - 0.4f);
+            Vector3 weapRot = new Vector3(Helper.DegreeToRadian(weaponData[knifeList[i].DataID].AttachRot.X), Helper.DegreeToRadian(weaponData[knifeList[i].DataID].AttachRot.Y), Helper.DegreeToRadian(weaponData[knifeList[i].DataID].AttachRot.Z));
+            Vector3 attachOffset = Vector3.Transform(Vector3.Transform(Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone)),
+                Quaternion.Normalize(Quaternion.Inverse(rotationQuaternion))), Quaternion.CreateFromYawPitchRoll(weapRot.X, weapRot.Y, weapRot.Z));
+            
             return attachOffset;
         }
         public static Vector3 GetAttachOffset2(int obj, Vector3 velo, int ped)
@@ -546,10 +529,8 @@ namespace WeapFuncs.ivsdk
 
             GET_OBJECT_QUATERNION(obj, out float qX, out float qY, out float qZ, out float qW);
             Quaternion rotationQuaternion = new Quaternion(qX, qY, qZ, qW);
-            DETACH_OBJECT(obj, true);
             Vector3 attachOffset = Vector3.Transform(Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone)),
                 Quaternion.Normalize(Quaternion.Inverse(rotationQuaternion)));
-            //Vector3 attachOffset = Vector3.Multiply(Vector3.Normalize(velo), -GetBoneWidth(closestBone));
 
             return attachOffset;
         }
@@ -671,6 +652,7 @@ namespace WeapFuncs.ivsdk
         public uint LimbDamage;
         public uint HeadDamage;
         public bool Attaches;
+        public Vector3 AttachOff;
         public Vector3 AttachRot;
         public float SpinSpeed;
         public string SoundOnHit;
